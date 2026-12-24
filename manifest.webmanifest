@@ -1,0 +1,26 @@
+{
+  "name": "Rota em Conta — Gastos do Motorista",
+  "short_name": "Rota em Conta",
+  "description": "Controle claro e offline dos gastos do motorista de aplicativo: combustível, lavagem, manutenção e pneus.",
+  "id": "rota-em-conta",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "background_color": "#F3F6F9",
+  "theme_color": "#102A43",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "categories": ["finance", "productivity", "utilities"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Início", "short_name": "Início", "url": "./#inicio", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Abastecimentos", "short_name": "Abastecer", "url": "./#abastecimentos", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Outros custos", "short_name": "Custos", "url": "./#custos", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

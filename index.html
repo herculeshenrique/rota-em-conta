@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Rota em Conta | Seus custos, claros na estrada</title>
+  <meta name="description" content="Aplicativo de controle de gastos do motorista de aplicativo com os dados reais de combustível, lavagem, manutenção e pneus.">
+  <meta name="theme-color" content="#102A43">
+  <meta name="color-scheme" content="light">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Rota em Conta">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/styles.css?v=1.0.6">
+</head>
+<body>
+  <!-- Biblioteca de ícones vetoriais embutida (funciona offline) -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.8 12 3l9 7.8V20a1 1 0 0 1-1 1h-5.2v-6.2H9.2V21H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-fuel" viewBox="0 0 24 24"><path d="M5 3h9a2 2 0 0 1 2 2v15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm1 3v4h7V6zm11 0h1.4l2.1 2.8a1.5 1.5 0 0 1 .3.9V17a1.8 1.8 0 0 1-3.6 0V9.6l-1.2-1.5zM5 15.5V19h8v-3.5z"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 6a2 2 0 0 1 2-2h13v3H6a1 1 0 0 0 0 2h15a1 1 0 0 1 1 1v9a2 2 0 0 1-2 2H6a3 3 0 0 1-3-3V7a2 2 0 0 1 1-1zm13.5 8.2a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6z"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3h11A1.5 1.5 0 0 1 19 4.5v15a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19.5zm4 2v2h6v-2zm-2 5v2h2v-2zm4 0v2h2v-2zm4 0v2h2v-2zm-8 4v2h2v-2zm4 0v2h2v-2z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6.4 5 5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><path d="M10.5 3a7.5 7.5 0 1 1-4.7 13.3l-3.3 3.4-1.4-1.4 3.3-3.4A7.5 7.5 0 0 1 10.5 3zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-1 9v7h2v-7zm0-4v2h2V7z"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 2.8 22.2 20H1.8zm-1 5.4v5.5h2V8.2zm0 7.4v2h2v-2z"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7-1.4-1.4 5.6-5.6-5.6-5.6z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m9.2 16.4-4.6-4.6L3.2 13.2l6 6L21 7.4l-1.4-1.4z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M9 3h6l1 2h4v2H4V5h4zm-3 6h12l-.9 11.1A1.9 1.9 0 0 1 15.2 22H8.8a1.9 1.9 0 0 1-1.9-1.9zm3 2v8h2v-8zm4 0v8h2v-8z"/></symbol>
+    <symbol id="i-droplet" viewBox="0 0 24 24"><path d="M12 2.5S5.5 9.7 5.5 14.7a6.5 6.5 0 0 0 13 0C18.5 9.7 12 2.5 12 2.5zm-2.2 12.2a1 1 0 0 1 1 1 2.8 2.8 0 0 0 2.8 2.8 1 1 0 1 1 0 2 4.8 4.8 0 0 1-4.8-4.8 1 1 0 0 1 1-1z"/></symbol>
+    <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M21.7 6.3a5.8 5.8 0 0 1-7.4 7.1L6 21.2 2.8 18l7.8-8.3a5.8 5.8 0 0 1 7.1-7.4l-3.3 3.3 2.1 3.5 3.5 2.1z"/></symbol>
+    <symbol id="i-tire" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 4.2a5.8 5.8 0 1 0 0 11.6 5.8 5.8 0 0 0 0-11.6zm0 3.1a2.7 2.7 0 1 1 0 5.4 2.7 2.7 0 0 1 0-5.4z"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5.2 3.4 9.1 8 11 4.6-1.9 8-5.8 8-11V5zm-1 13-3.2-3.2 1.4-1.4L11 12.2l3.8-4 1.4 1.4z"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 2h8l5 5v15H6zm7 1.5V8h4.5zM8.5 12v2h7v-2zm0 4v2h7v-2z"/></symbol>
+    <symbol id="i-parking" viewBox="0 0 24 24"><path d="M6 3h7a5 5 0 0 1 0 10h-3v8H6zm4 4v2h3a1 1 0 0 0 0-2z"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 3v12h10V5zm4 14v1h2v-1z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M11 3h2v9.2l3.1-3.1 1.4 1.4-5.5 5.5-5.5-5.5 1.4-1.4L11 12.2zM4 18h16v2H4z"/></symbol>
+    <symbol id="i-route" viewBox="0 0 24 24"><path d="M5.5 3A2.5 2.5 0 0 1 8 5.5c0 1.2-.9 2.2-2 2.5v3c0 1.1.9 2 2 2h8a4 4 0 0 1 4 4v.5c1.2.3 2 1.3 2 2.5a2.5 2.5 0 0 1-5 0c0-1.2.8-2.2 2-2.5V17a2 2 0 0 0-2-2H8a4 4 0 0 1-4-4V8c-1.2-.3-2-1.3-2-2.5A2.5 2.5 0 0 1 5.5 3zm13 14a1 1 0 1 0 0 2 1 1 0 0 0 0-2zM5.5 4.5a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-1 4v7l5 3 1-1.7-4-2.3V6z"/></symbol>
+    <symbol id="i-road" viewBox="0 0 24 24"><path d="M8 3h2.2l-.7 4H7.3zm5.8 0H16l.8 4h-2.3zM6.5 9h2.2l-.8 5H5.7zm6.6 0h2.2l.8 5H14zm-5.2 7h2.2L9.3 21H7.1zm5.7 0h2.2l.9 5h-2.2z"/></symbol>
+    <symbol id="i-shieldcheck" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5.2 3.4 9.1 8 11 4.6-1.9 8-5.8 8-11V5zm-1.2 13.2L7.2 11.6l1.5-1.5 2.1 2.1 4.4-4.6 1.5 1.4z"/></symbol>
+  </svg>
+
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"><svg class="icon"><use href="#i-route"></use></svg></div>
+        <div class="brand-copy">
+          <span class="brand-name">Rota em Conta</span>
+          <span class="brand-tag">seus custos, claros na estrada</span>
+        </div>
+      </div>
+      <span class="real-pill"><span class="real-dot"></span>Dados reais</span>
+    </header>
+
+    <main id="view" tabindex="-1" aria-live="polite"></main>
+
+    <button id="fab" class="fab" type="button" aria-label="Adicionar novo registro">
+      <svg class="icon"><use href="#i-plus"></use></svg>
+    </button>
+
+    <nav class="bottom-nav" aria-label="Navegação principal">
+      <button type="button" class="nav-item" data-tab="inicio"><svg class="icon"><use href="#i-home"></use></svg><span>Início</span></button>
+      <button type="button" class="nav-item" data-tab="abastecimentos"><svg class="icon"><use href="#i-fuel"></use></svg><span>Abastecer</span></button>
+      <button type="button" class="nav-item" data-tab="custos"><svg class="icon"><use href="#i-wallet"></use></svg><span>Custos</span></button>
+      <button type="button" class="nav-item" data-tab="mais"><svg class="icon"><use href="#i-more"></use></svg><span>Mais</span></button>
+    </nav>
+  </div>
+
+  <div id="sheet-root" class="sheet-root" aria-hidden="true">
+    <div class="sheet-backdrop" data-close-sheet></div>
+    <section class="sheet" id="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1"></section>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <noscript>
+    <div style="padding:24px;font-family:Segoe UI,sans-serif;color:#102A43">Ative o JavaScript para visualizar o Rota em Conta.</div>
+  </noscript>
+  <script src="js/data.js?v=1.0.6" defer></script>
+  <script src="js/app.js?v=1.0.6" defer></script>
+</body>
+</html>
