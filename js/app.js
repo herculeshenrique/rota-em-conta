@@ -1,6 +1,6 @@
-/* Rota em Conta — inicializador seguro (AES-256-GCM / WebCrypto).
-   O conteúdo só é montado depois de desbloquear com a chave levada no fragmento do link pessoal.
-   Em acessos posteriores no mesmo aparelho, usa o cache local já desbloqueado. */
+/* Rota em Conta — inicializador seguro (AES-256-GCM / WebCrypto) • versão 1.0.7.
+   Desbloqueia pelo fragmento do link pessoal ou por colagem do link/código na tela protegida.
+   O resultado é lembrado apenas no armazenamento local do aparelho onde foi desbloqueado. */
 (async function () {
   "use strict";
   const vault = window.ROTA_VAULT;
@@ -12,29 +12,71 @@
     for (let i = 0; i < b.length; i++) out[i] = b.charCodeAt(i);
     return out;
   }
-  function showLock(message) {
-    const fab = document.getElementById("fab");
-    if (fab) fab.classList.add("hidden");
-    const nav = document.querySelector(".bottom-nav");
-    if (nav) nav.style.display = "none";
-    const pill = document.querySelector(".real-pill");
-    if (pill) pill.style.display = "none";
-    appView.innerHTML = '<div class="view"><div class="info-card" style="margin-top:22px;text-align:center;padding:26px 20px"><div style="width:58px;height:58px;border-radius:19px;margin:0 auto 13px;display:grid;place-items:center;background:#102A43;color:#fff;font-size:27px">🔒</div><h3 style="justify-content:center;font-size:18px">Conteúdo protegido</h3><p style="margin-top:9px;font-size:12.8px">' + message + '</p><p style="margin-top:12px;font-size:11px;color:#7b8fa1">Seus dados financeiros são criptografados com AES-256-GCM. A chave de acesso não fica no repositório público.</p></div></div>';
+  function extractKey(text) {
+    const raw = String(text || "").trim();
+    const inLink = raw.match(/acesso=([A-Za-z0-9_-]+)/);
+    if (inLink) return inLink[1];
+    if (/^[A-Za-z0-9_-]{43}$/.test(raw)) return raw;
+    return "";
   }
   async function decrypt(keyText) {
     const key = await crypto.subtle.importKey("raw", b64urlBytes(keyText), { name: "AES-GCM" }, false, ["decrypt"]);
     const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64urlBytes(vault.iv), tagLength: 128 }, key, b64urlBytes(vault.data));
     return JSON.parse(new TextDecoder().decode(plain));
   }
+  function saveCache(data) {
+    try { localStorage.setItem(cacheKey, JSON.stringify({ tag: vault.data.slice(0, 28), data: data })); } catch (e) { /* memória apenas nesta sessão */ }
+  }
+  function restoreChrome() {
+    const nav = document.querySelector(".bottom-nav");
+    if (nav) nav.style.display = "";
+    const pill = document.querySelector(".real-pill");
+    if (pill) pill.style.display = "";
+  }
+  function showLock(message, invalidLink) {
+    const fab = document.getElementById("fab");
+    if (fab) fab.classList.add("hidden");
+    const nav = document.querySelector(".bottom-nav");
+    if (nav) nav.style.display = "none";
+    const pill = document.querySelector(".real-pill");
+    if (pill) pill.style.display = "none";
+    appView.innerHTML = '<div class="view"><div class="info-card" style="margin-top:18px;padding:24px 19px"><div style="text-align:center"><div style="width:58px;height:58px;border-radius:19px;margin:0 auto 12px;display:grid;place-items:center;background:#102A43;color:#fff;font-size:27px">🔒</div><h3 style="justify-content:center;font-size:19px">Conteúdo protegido</h3><p style="margin-top:9px;font-size:12.8px;text-align:center">' + message + '</p></div>' +
+      '<form id="vault-unlock-form" novalidate style="margin-top:17px"><div class="field"><label for="vault-key-input">Link pessoal ou código de acesso</label><input id="vault-key-input" name="access" type="text" inputmode="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Cole aqui o link completo ou o código" aria-describedby="vault-error"></div>' +
+      '<button type="submit" class="btn primary" style="width:100%;margin-top:12px">Desbloquear neste aparelho</button><div id="vault-error" class="form-error" role="alert" style="margin-top:10px"></div></form>' +
+      '<div class="privacy-note" style="margin-top:14px"><span>🔐</span><span>Seus dados são cifrados com AES-256-GCM e decriptados somente neste aparelho. O código não é enviado ao GitHub. No iPhone instalado pela Tela de Início, é necessário desbloquear uma vez dentro do próprio app.</span></div></div></div>';
+    const form = document.getElementById("vault-unlock-form");
+    const input = document.getElementById("vault-key-input");
+    const errorBox = document.getElementById("vault-error");
+    const button = form.querySelector('button[type="submit"]');
+    if (invalidLink) { errorBox.textContent = "O link usado está incompleto ou foi alterado. Cole abaixo o link pessoal completo ou o código de acesso."; errorBox.classList.add("show"); }
+    form.addEventListener("submit", async function (ev) {
+      ev.preventDefault();
+      const keyText = extractKey(input.value);
+      errorBox.classList.remove("show");
+      if (!keyText) { errorBox.textContent = "Cole o link pessoal completo (com #acesso=...) ou apenas o código de 43 caracteres."; errorBox.classList.add("show"); input.focus(); return; }
+      button.disabled = true; button.textContent = "Desbloqueando…";
+      try {
+        const fresh = await decrypt(keyText);
+        saveCache(fresh);
+        try { history.replaceState(null, "", location.pathname + location.search + "#inicio"); } catch (e) { /* alguns navegadores restringem histórico */ }
+        restoreChrome();
+        window.ROTA_DATA = fresh;
+        startRota();
+      } catch (err) {
+        errorBox.textContent = "Link ou código inválido. Confira se copiou o endereço completo e tente novamente."; errorBox.classList.add("show");
+        button.disabled = false; button.textContent = "Desbloquear neste aparelho";
+      }
+    });
+  }
   let data = null;
   const found = (location.hash || "").match(/acesso=([A-Za-z0-9_-]+)/);
   if (found) {
     try {
       data = await decrypt(found[1]);
-      try { localStorage.setItem(cacheKey, JSON.stringify({ tag: vault.data.slice(0, 28), data: data })); } catch (e) { /* memória apenas nesta sessão */ }
+      saveCache(data);
       history.replaceState(null, "", location.pathname + location.search + "#inicio");
     } catch (err) {
-      showLock("Não foi possível desbloquear com este link. Ele pode estar incompleto ou ter sido alterado. Use o link seguro completo que você recebeu.");
+      showLock("Não foi possível desbloquear automaticamente com este link.", true);
       return;
     }
   } else {
@@ -44,12 +86,14 @@
     } catch (e) { /* armazenamento indisponível ou cache inválido */ }
   }
   if (!data) {
-    showLock("Este aparelho ainda não foi autorizado. Abra o aplicativo pelo seu link pessoal seguro para desbloquear os dados. Depois disso, poderá adicioná-lo à Tela de Início e abrir normalmente.");
+    showLock("Este armazenamento ainda não foi desbloqueado. Se você abriu pelo ícone na Tela de Início, o iPhone pode usar um espaço separado do Safari. Cole abaixo o seu link pessoal completo ou o código de acesso.", false);
     window.addEventListener("hashchange", function () { if (/acesso=/.test(location.hash)) location.reload(); });
     return;
   }
   window.ROTA_DATA = data;
+  startRota();
 
+function startRota() {
 /* Rota em Conta — lógica do aplicativo (vanilla JS, offline-first) */
 (function () {
   "use strict";
@@ -842,5 +886,7 @@
     });
   }
 })();
+
+}
 
 })();
