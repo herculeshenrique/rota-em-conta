@@ -234,12 +234,17 @@ main { padding: 4px 16px 132px; outline: none; }
 .record-sub { display: block; margin-top: 2px; color: var(--muted); font-size: 11.5px; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .record-side { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .record-amount { color: var(--navy); font-size: 13px; font-weight: 800; white-space: nowrap; }
+.record-amount.credit { color: #047857; }
+.record-amount.debit { color: #be123c; }
+.receipt-card.credit .date-tile { background: #dcfce7; color: #047857; }
+.receipt-card.debit .date-tile { background: #ffe4e6; color: #be123c; }
 .record-side .icon.chev { width: 16px; height: 16px; color: #9eafbd; }
 .mini-tag { display: inline-flex; align-items: center; gap: 3px; padding: 2px 6px; border-radius: 999px; font-size: 9.4px; font-weight: 800; line-height: 1.35; white-space: nowrap; }
 .mini-tag.warn { background: #fff0cf; color: #8a4b05; }
 .mini-tag.info { background: #e0f2fe; color: #075985; }
 .mini-tag.ok { background: #dcfce7; color: #166534; }
 .mini-tag.pending { background: #fff0cf; color: #8a4b05; }
+.mini-tag.out { background: #ffe4e6; color: #9f1239; }
 .cost-tile { width: 45px; height: 45px; flex-shrink: 0; display: grid; place-items: center; border-radius: 14px; color: #fff; }
 .cost-tile .icon { width: 22px; height: 22px; }
 .empty-state { margin-top: 18px; padding: 28px 18px; background: #fff; border: 1px dashed #c8d6e1; border-radius: 20px; text-align: center; color: var(--muted); }
@@ -251,6 +256,14 @@ main { padding: 4px 16px 132px; outline: none; }
 .summary-tile span { display: block; color: var(--muted); font-size: 10.5px; font-weight: 700; letter-spacing: 0.3px; text-transform: uppercase; }
 .summary-tile strong { display: block; margin-top: 4px; color: var(--navy); font-size: 19px; font-weight: 800; letter-spacing: -0.35px; }
 .summary-tile small { display: block; color: var(--muted); font-size: 10.8px; margin-top: 2px; }
+.summary-tile.received strong { color: #047857; }
+.summary-tile.sent strong { color: #be123c; }
+.summary-tile.full { grid-column: 1 / -1; }
+.receipt-net { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 11px 12px; border-radius: 14px; background: #f0f9ff; border: 1px solid #d4ebf8; color: #0c4a6e; }
+.receipt-net span { font-size: 11.5px; font-weight: 700; }
+.receipt-net strong { font-size: 17px; font-weight: 800; letter-spacing: -0.25px; white-space: nowrap; }
+.amount-credit { color: #047857; }
+.amount-debit { color: #be123c; }
 
 /* Mais / qualidade / acordeões */
 .info-card { background: #fff; border: 1px solid var(--line); border-radius: 21px; padding: 15px 14px; box-shadow: var(--shadow); margin-bottom: 12px; }
@@ -316,7 +329,7 @@ main { padding: 4px 16px 132px; outline: none; }
 /* Navegação inferior e botão flutuante */
 .bottom-nav {
   position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); z-index: 40;
-  width: min(100%, 560px); display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px;
+  width: min(100%, 560px); display: grid; grid-template-columns: repeat(5, 1fr); gap: 1px;
   padding: 7px 8px calc(7px + env(safe-area-inset-bottom));
   background: rgba(255, 255, 255, 0.94); border-top: 1px solid rgba(216, 226, 234, 0.95);
   -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
@@ -432,6 +445,7 @@ main { padding: 4px 16px 132px; outline: none; }
   .donut-box { width: 132px; height: 132px; }
   .donut-name { font-size: 11.2px; }
   .donut-value { font-size: 11.4px; }
+  .nav-item { font-size: 9.4px; }
   .record-card { gap: 9px; padding: 10px 9px; }
   .record-amount { font-size: 12.3px; }
   .record-title { font-size: 12.9px; }
