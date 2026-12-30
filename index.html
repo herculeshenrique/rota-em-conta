@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Rota em Conta | Seus custos, claros na estrada</title>
-  <meta name="description" content="Aplicativo de controle de gastos do motorista de aplicativo com os dados reais de combustível, lavagem, manutenção e pneus.">
+  <title>Rota em Conta | Custos e recebimentos, claros na estrada</title>
+  <meta name="description" content="Aplicativo de controle de custos e recebimentos do motorista de aplicativo, com anotações reais e extrato 99Pay.">
   <meta name="theme-color" content="#102A43">
   <meta name="color-scheme" content="light">
   <meta name="mobile-web-app-capable" content="yes">
@@ -14,7 +14,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/styles.css?v=1.0.7">
+  <link rel="stylesheet" href="css/styles.css?v=1.1.0">
 </head>
 <body>
   <!-- Biblioteca de ícones vetoriais embutida (funciona offline) -->
@@ -43,6 +43,7 @@
     <symbol id="i-clock" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-1 4v7l5 3 1-1.7-4-2.3V6z"/></symbol>
     <symbol id="i-road" viewBox="0 0 24 24"><path d="M8 3h2.2l-.7 4H7.3zm5.8 0H16l.8 4h-2.3zM6.5 9h2.2l-.8 5H5.7zm6.6 0h2.2l.8 5H14zm-5.2 7h2.2L9.3 21H7.1zm5.7 0h2.2l.9 5h-2.2z"/></symbol>
     <symbol id="i-shieldcheck" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5.2 3.4 9.1 8 11 4.6-1.9 8-5.8 8-11V5zm-1.2 13.2L7.2 11.6l1.5-1.5 2.1 2.1 4.4-4.6 1.5 1.4z"/></symbol>
+    <symbol id="i-income" viewBox="0 0 24 24"><path d="M11 2h2v7.2l2.6-2.6L17 8l-5 5-5-5 1.4-1.4L11 9.2zM4 15h16v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zm3 2v2h4v-2z"/></symbol>
   </svg>
 
   <div class="app-shell">
@@ -65,6 +66,7 @@
 
     <nav class="bottom-nav" aria-label="Navegação principal">
       <button type="button" class="nav-item" data-tab="inicio"><svg class="icon"><use href="#i-home"></use></svg><span>Início</span></button>
+      <button type="button" class="nav-item" data-tab="recebimentos"><svg class="icon"><use href="#i-income"></use></svg><span>Recebidos</span></button>
       <button type="button" class="nav-item" data-tab="abastecimentos"><svg class="icon"><use href="#i-fuel"></use></svg><span>Abastecer</span></button>
       <button type="button" class="nav-item" data-tab="custos"><svg class="icon"><use href="#i-wallet"></use></svg><span>Custos</span></button>
       <button type="button" class="nav-item" data-tab="mais"><svg class="icon"><use href="#i-more"></use></svg><span>Mais</span></button>
@@ -80,7 +82,7 @@
   <noscript>
     <div style="padding:24px;font-family:Segoe UI,sans-serif;color:#102A43">Ative o JavaScript para visualizar o Rota em Conta.</div>
   </noscript>
-  <script src="js/data.js?v=1.0.7" defer></script>
-  <script src="js/app.js?v=1.0.7" defer></script>
+  <script src="js/data.js?v=1.1.0" defer></script>
+  <script src="js/app.js?v=1.1.0" defer></script>
 </body>
 </html>
