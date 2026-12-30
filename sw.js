@@ -1,11 +1,11 @@
 /* Rota em Conta — service worker para uso offline */
-const CACHE = "rota-em-conta-vault-v1.0.7";
+const CACHE = "rota-em-conta-vault-v1.1.0";
 const ASSETS = [
   "./",
   "./index.html",
-  "./css/styles.css?v=1.0.7",
-  "./js/data.js?v=1.0.7",
-  "./js/app.js?v=1.0.7",
+  "./css/styles.css?v=1.1.0",
+  "./js/data.js?v=1.1.0",
+  "./js/app.js?v=1.1.0",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
