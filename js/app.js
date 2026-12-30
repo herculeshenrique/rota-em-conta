@@ -1,4 +1,4 @@
-/* Rota em Conta — inicializador seguro (AES-256-GCM / WebCrypto) • versão 1.0.7.
+/* Rota em Conta — inicializador seguro (AES-256-GCM / WebCrypto) • versão 1.1.0.
    Desbloqueia pelo fragmento do link pessoal ou por colagem do link/código na tela protegida.
    O resultado é lembrado apenas no armazenamento local do aparelho onde foi desbloqueado. */
 (async function () {
@@ -99,8 +99,9 @@ function startRota() {
   "use strict";
 
   const BASE = window.ROTA_DATA;
+  const MOV99 = Array.isArray(BASE.movimentacoes99) ? BASE.movimentacoes99 : [];
   const STORAGE_KEY = "rota-em-conta:user-data:v1";
-  const TABS = ["inicio", "abastecimentos", "custos", "mais"];
+  const TABS = ["inicio", "recebimentos", "abastecimentos", "custos", "mais"];
   const MONTHS_SHORT = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
   const MONTHS_LONG = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
   const WEEKDAYS = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
@@ -175,7 +176,8 @@ function startRota() {
   // ---------------------------------------------------------------- Estado e dados locais
   const state = {
     tab: "inicio", fuelFilter: "todos", costFilter: "Todos", search: "", metric: "valor",
-    local: { fuel: [], costs: [], seqFuel: 0, seqCost: 0 }, fuel: [], costs: [], deferredPrompt: null, lastFocus: null
+    receiptFilter: "todos",
+    local: { fuel: [], costs: [], seqFuel: 0, seqCost: 0 }, fuel: [], costs: [], receipts: [], deferredPrompt: null, lastFocus: null
   };
 
   function loadLocal() {
@@ -194,10 +196,22 @@ function startRota() {
   function rebuild() {
     state.fuel = BASE.fuel.concat(state.local.fuel);
     state.costs = BASE.costs.concat(state.local.costs);
+    state.receipts = MOV99.slice().sort(function (a, b) {
+      return a.date < b.date ? 1 : a.date > b.date ? -1 : a.time < b.time ? 1 : a.time > b.time ? -1 : 0;
+    });
   }
 
   function computeSummary() {
     const fuel = state.fuel, costs = state.costs;
+    const receipts = state.receipts;
+    const receiptIn = receipts.filter(function (r) { return r.kind === "entrada"; });
+    const receiptOut = receipts.filter(function (r) { return r.kind === "saida"; });
+    const totalReceived = round(receiptIn.reduce(function (a, r) { return a + Number(r.amount); }, 0), 2);
+    const totalSentPix = round(receiptOut.reduce(function (a, r) { return a - Number(r.amount); }, 0), 2);
+    const receiptDi = receiptIn.reduce(function (a, r) { return a + Number(r.amount); }, 0);
+    const receiptDo = receiptOut.reduce(function (a, r) { return a + Number(r.amount); }, 0);
+    const receiptResult = round(receiptDi + receiptDo, 2);
+    const receiptDates = receipts.map(function (r) { return r.date; }).sort();
     const keys = Array.from(new Set(fuel.map(function (r) { return monthKey(r.date); }).concat(costs.map(function (r) { return monthKey(r.date); })))).sort();
     const months = keys.map(function (key) {
       const fr = fuel.filter(function (r) { return monthKey(r.date) === key; });
@@ -214,7 +228,7 @@ function startRota() {
     const totalOther = costs.reduce(function (a, r) { return a + (Number.isFinite(r.value) ? r.value : 0); }, 0);
     const categoryTotals = {};
     costs.forEach(function (r) { if (Number.isFinite(r.value)) categoryTotals[r.category] = (categoryTotals[r.category] || 0) + r.value; });
-    const allDates = fuel.map(function (r) { return r.date; }).concat(costs.map(function (r) { return r.date; })).sort();
+    const allDates = fuel.map(function (r) { return r.date; }).concat(costs.map(function (r) { return r.date; })).concat(receiptDates).sort();
     const estimValue = fuel.filter(function (r) { return r.valueEstimated; });
     const estimLiters = fuel.filter(function (r) { return r.litersEstimated; });
     const flagged = fuel.filter(function (r) { return r.status !== "Informado"; });
@@ -222,6 +236,10 @@ function startRota() {
     return {
       months: months, totalFuel: totalFuel, totalLiters: totalLiters, totalOther: totalOther, total: totalFuel + totalOther,
       avgPrice: totalLiters > 0 ? totalFuel / totalLiters : 0, categoryTotals: categoryTotals,
+      totalReceived: totalReceived, totalSentPix: totalSentPix, receiptResult: receiptResult,
+      receiptInCount: receiptIn.length, receiptOutCount: receiptOut.length, receiptCount: receipts.length,
+      receiptStart: receiptDates[0] || null, receiptEnd: receiptDates[receiptDates.length - 1] || null,
+      receivedMinusRecorded: round(totalReceived - (totalFuel + totalOther), 2),
       start: allDates[0] || BASE.meta.periodStart, end: allDates[allDates.length - 1] || BASE.meta.periodEnd,
       flaggedCount: flagged.length, divergentCount: divergent.length, flagged: flagged, divergent: divergent,
       estimateValueCount: estimValue.length, estimateValueTotal: estimValue.reduce(function (a, r) { return a + r.total; }, 0),
@@ -336,11 +354,11 @@ function startRota() {
   // ---------------------------------------------------------------- Componentes reutilizáveis
   function topHeader() { return; }
 
-  function alertProfit() {
+  function alertProfit(s) {
     return '<div class="alert-card">' +
       '<div class="alert-icon">' + icon("alert") + '</div>' +
-      '<div class="alert-copy"><strong>Ainda não dá para calcular lucro</strong>' +
-      '<p>Você registrou custos. Para calcular lucro, margem e retorno por hora faltam as receitas completas, comissões e custos fixos.</p>' +
+      '<div class="alert-copy"><strong>Há recebimentos, mas ainda não dá para calcular lucro</strong>' +
+      '<p>O extrato 99Pay mostra ' + esc(money(s.totalReceived)) + ' em saques recebidos. Isso não é lucro nem faturamento bruto: faltam comissões, gorjetas, incentivos e custos fixos.</p>' +
       '<button type="button" class="link-btn" data-action="open-profit-info">Entenda o que falta ' + icon("chevron") + '</button></div></div>';
   }
 
@@ -368,12 +386,12 @@ function startRota() {
     const fuelShare = pct(s.totalFuel, s.total);
     return '<div class="view">' +
       '<div class="hero-total">' + icon("route", "hero-watermark") +
-        '<div class="hero-eyebrow">' + icon("shieldcheck") + 'Custos registrados • dados reais</div>' +
-        '<div class="hero-value">' + esc(money(s.total)) + '</div>' +
-        '<div class="hero-caption">Total pago em combustível e outros custos conhecidos</div>' +
-        '<div class="hero-chips"><span class="hero-chip">' + icon("fuel") + s.fuelCount + ' abastecimentos</span><span class="hero-chip">' + icon("clock") + esc(periodLabel(s.start, s.end)) + '</span></div>' +
+        '<div class="hero-eyebrow">' + icon("income") + 'Recebido em saques • 99Pay</div>' +
+        '<div class="hero-value">' + esc(money(s.totalReceived)) + '</div>' +
+        '<div class="hero-caption">' + s.receiptInCount + ' saques creditados • ' + esc(periodLabel(s.receiptStart, s.receiptEnd)) + '</div>' +
+        '<div class="hero-chips"><span class="hero-chip">' + icon("wallet") + 'Custos registrados: ' + esc(money(s.total)) + '</span><span class="hero-chip">' + icon("fuel") + s.fuelCount + ' abastecimentos</span></div>' +
       '</div>' +
-      alertProfit() +
+      alertProfit(s) +
       '<div class="section-head"><div><span class="section-kicker">Resumo do período</span><h2>Seus números até agora</h2></div></div>' +
       '<div class="kpi-grid">' +
         '<div class="kpi-card fuel"><div class="kpi-top"><div class="kpi-icon">' + icon("fuel") + '</div><span class="kpi-label">COMBUSTÍVEL</span></div><div class="kpi-value">' + esc(money(s.totalFuel)) + '</div><div class="kpi-foot">' + esc(fuelShare) + ' dos custos registrados</div></div>' +
@@ -381,12 +399,21 @@ function startRota() {
         '<div class="kpi-card price"><div class="kpi-top"><div class="kpi-icon">' + icon("wallet") + '</div><span class="kpi-label">PREÇO MÉDIO / LITRO</span></div><div class="kpi-value">' + esc(money(s.avgPrice)) + '</div><div class="kpi-foot">Média ponderada: valor pago ÷ litros</div></div>' +
         '<div class="kpi-card other"><div class="kpi-top"><div class="kpi-icon">' + icon("wrench") + '</div><span class="kpi-label">OUTROS CUSTOS</span></div><div class="kpi-value">' + esc(money(s.totalOther)) + '</div><div class="kpi-foot">Lavagem, manutenção/revisão e pneus</div></div>' +
       '</div>' +
+      '<article class="chart-card" style="margin-top:13px">' +
+        '<div class="chart-head"><div><h3>Extrato 99Pay</h3><p>O que entrou e o que saiu da conta 99Pay</p></div><span class="chart-badge">' + s.receiptCount + ' lançamentos</span></div>' +
+        '<div class="summary-strip">' +
+          '<div class="summary-tile received"><span>Saques recebidos</span><strong>' + esc(money(s.totalReceived)) + '</strong><small>' + s.receiptInCount + ' créditos na 99Pay</small></div>' +
+          '<div class="summary-tile sent"><span>Pix enviados</span><strong>' + esc(money(s.totalSentPix)) + '</strong><small>' + s.receiptOutCount + ' débitos na 99Pay</small></div>' +
+        '</div>' +
+        '<div class="receipt-net"><span>Saques recebidos − Pix enviados</span><strong>' + esc(money(s.receiptResult)) + '</strong></div>' +
+        '<button type="button" class="subtle-action" data-action="go-tab" data-tab="recebimentos">Ver extrato de recebimentos ' + icon("chevron") + '</button>' +
+      '</article>' +
       '<div class="section-head"><div><span class="section-kicker">Visão do período</span><h2>Para onde foi seu dinheiro</h2><p>Toque nas barras mensais para abrir os detalhes.</p></div></div>' +
       '<article class="chart-card">' +
         '<div class="chart-head"><div><h3>Gastos registrados por mês</h3><p>Combustível + outros custos conhecidos</p></div><span class="chart-badge amber">Mensal</span></div>' +
         stackedMonthChart(s.months) +
         '<div class="legend-row"><span class="legend-item"><span class="legend-dot" style="background:#D97706"></span>Combustível</span><span class="legend-item"><span class="legend-dot" style="background:#2563EB"></span>Outros custos conhecidos</span></div>' +
-        '<div class="chart-footnote">' + icon("info") + '<span>Setembro começa em 17/09 e dezembro vai até 23/12: os dois meses são parciais.</span></div>' +
+        '<div class="chart-footnote">' + icon("info") + '<span>Os custos anotados vão de 17/09 a 23/12: setembro e dezembro são meses parciais.</span></div>' +
       '</article>' +
       '<article class="chart-card">' +
         '<div class="chart-head"><div><h3>Combustível mês a mês</h3><p>Compare gasto, volume e preço médio</p></div></div>' +
@@ -406,7 +433,7 @@ function startRota() {
         '<div class="hbar-list">' + hbars + '</div>' +
         '<button type="button" class="subtle-action" data-action="go-tab" data-tab="custos">Ver todos os lançamentos ' + icon("chevron") + '</button>' +
       '</article>' +
-      '<p class="app-footer-note">Rota em Conta • seus dados ficam salvos somente neste aparelho.<br>Versão 1.0 • base de 17/09/2026 a 23/12/2026</p>' +
+      '<p class="app-footer-note">Rota em Conta • seus dados ficam salvos somente neste aparelho.<br>Versão 1.1 • custos de 17/09 a 23/12/2026 • 99Pay de 19/09 a 29/12/2026</p>' +
     '</div>';
   }
 
@@ -525,24 +552,87 @@ function startRota() {
         (dateChips ? '<p class="mini-section-title">Datas a confirmar</p><div class="id-chip-row">' + dateChips + '</div>' : '') +
       '</div>' +
       '<details class="accordion"><summary><span class="acc-icon" style="background:#E0F2FE;color:#0369A1">' + icon("road") + '</span><span class="acc-copy"><strong>Jornadas anotadas</strong><small>Horas, km e odômetro • ' + BASE.journeys.length + ' registros parciais</small></span>' + icon("chevron", "acc-chev") + '</summary><div class="acc-body"><p>Esses registros existem nas anotações, mas não formam uma jornada completa nem permitem calcular ganho por hora.</p>' + journeyRows + '</div></details>' +
-      '<details class="accordion"><summary><span class="acc-icon" style="background:#FFF7E6;color:#B45309">' + icon("wallet") + '</span><span class="acc-copy"><strong>Valores adicionais anotados</strong><small>Prováveis ganhos • não usados como receita</small></span>' + icon("chevron", "acc-chev") + '</summary><div class="acc-body">' + reportedRows + '<div class="reported-total"><span>Total apenas informativo</span><strong>' + esc(money(reportedTotal)) + '</strong></div><p>R$ 172,35 e R$ 436,73 são claramente ganhos anotados. Os quatro valores de R$ 100,00 são adicionais que provavelmente também são ganhos, mas precisam de confirmação. Nada disso foi somado como receita confirmada.</p></div></details>' +
+      '<details class="accordion"><summary><span class="acc-icon" style="background:#FFF7E6;color:#B45309">' + icon("wallet") + '</span><span class="acc-copy"><strong>Valores adicionais anotados</strong><small>Histórico das anotações • não somados ao extrato 99Pay</small></span>' + icon("chevron", "acc-chev") + '</summary><div class="acc-body">' + reportedRows + '<div class="reported-total"><span>Total apenas informativo</span><strong>' + esc(money(reportedTotal)) + '</strong></div><p>Esses valores vieram das anotações iniciais e não foram somados aos recebimentos para evitar duplicidade. A referência de entradas agora é o extrato 99Pay: ' + s.receiptInCount + ' saques creditados, que totalizam ' + esc(money(s.totalReceived)) + '.</p></div></details>' +
       '<div class="info-card"><h3>' + icon("alert") + 'Por que ainda não há lucro?</h3><p>As anotações são um diário de custos. Para apurar lucro com segurança, ainda faltam:</p>' + missingList() + '</div>' +
       (pendingCost.length ? '<div class="info-card"><h3>' + icon("wrench") + 'Serviço sem valor</h3>' + pendingCost.map(function (r) { return '<p style="margin-top:8px"><strong>' + esc(dateBR(r.date)) + ' • ' + esc(r.description) + '.</strong> O valor não foi anotado; o registro aparece em Custos, mas não entra nos totais até ser completado.</p>'; }).join("") + '</div>' : '') +
       '<div class="info-card install-card"><h3>' + icon("phone") + 'Leve o app na tela inicial</h3><p>O Rota em Conta funciona offline depois de aberto. Adicione como aplicativo para acessar com um toque, sem precisar digitar o endereço novamente.</p><button type="button" class="btn-install" data-action="install-app">' + icon("download") + 'Como instalar no celular</button><div class="install-help">Android: menu do Chrome ⋮ → “Instalar aplicativo” ou “Adicionar à tela inicial”.<br>iPhone: Compartilhar → “Adicionar à Tela de Início”.</div></div>' +
-      '<div class="info-card"><h3>' + icon("shieldcheck") + 'Privacidade e seus registros</h3><p>Os 86 abastecimentos e os demais dados desta base ficaram embutidos no aplicativo. Novos registros são salvos apenas no armazenamento deste aparelho e não são enviados para servidores.</p>' +
+      '<div class="info-card"><h3>' + icon("shieldcheck") + 'Privacidade e seus registros</h3><p>Os 86 abastecimentos, os demais custos e as ' + s.receiptCount + ' movimentações da 99Pay ficaram embutidos no aplicativo. Novos registros são salvos apenas no armazenamento deste aparelho e não são enviados para servidores.</p>' +
         '<div class="privacy-note">' + icon("info") + '<span>Os dados originais não podem ser apagados pelo app. Você pode excluir somente os registros que adicionou.</span></div>' +
         (localCount > 0 ? '<button type="button" class="btn-ghost-danger" data-action="reset-local">' + icon("trash") + 'Apagar meus ' + localCount + ' registros adicionados</button>' : '') +
       '</div>' +
-      '<p class="app-footer-note">Rota em Conta • versão 1.0 • base atualizada em 24/12/2026<br>Dados extraídos das suas anotações de 17/09 a 23/12/2026.</p></div>';
+      '<p class="app-footer-note">Rota em Conta • versão 1.1 • base atualizada em 30/12/2026<br>Custos anotados de 17/09 a 23/12/2026 • extrato 99Pay de 19/09 a 29/12/2026.</p></div>';
   }
   function missingList() {
     return '<ul class="missing-list">' +
-      '<li>' + icon("check") + '<span><strong>Receitas:</strong> faturamento bruto de corridas, gorjetas, incentivos e bônus.</span></li>' +
-      '<li>' + icon("check") + '<span><strong>Plataformas:</strong> comissões e taxas retidas para chegar à receita líquida.</span></li>' +
+      '<li>' + icon("check") + '<span><strong>Faturamento e comissões:</strong> valor bruto das corridas, gorjetas, incentivos, comissões e taxas. O extrato 99Pay mostra saques e Pix, não o detalhamento das corridas.</span></li>' +
       '<li>' + icon("check") + '<span><strong>Operação:</strong> corridas, horas logadas em todos os dias, km rodados e km com passageiro.</span></li>' +
       '<li>' + icon("check") + '<span><strong>Custos fixos:</strong> financiamento ou aluguel, seguro, IPVA, celular/internet, MEI, tributos e outros.</span></li>' +
       '<li>' + icon("check") + '<span><strong>Veículo:</strong> valor, valor residual e vida útil para calcular a depreciação.</span></li>' +
     '</ul>';
+  }
+
+  // ---------------------------------------------------------------- Recebimentos 99Pay
+  function receiptIsIn(r) { return r.kind === "entrada"; }
+  function receiptCard(r) {
+    const p = parts(r.date), incoming = receiptIsIn(r);
+    return '<button type="button" class="record-card receipt-card ' + (incoming ? "credit" : "debit") + '" data-action="open-receipt" data-id="' + esc(r.id) + '">' +
+      '<span class="date-tile"><span class="day">' + String(p.d).padStart(2, "0") + '</span><span class="mon">' + monthShortUpper(monthKey(r.date)) + '</span></span>' +
+      '<span class="record-main"><span class="record-title">' + (incoming ? "Saque" : "Pix enviado") + '</span><span class="record-sub">' + esc(r.time.slice(0, 5)) + ' • ' + (incoming ? 'crédito na 99Pay' : 'débito na 99Pay') + '</span></span>' +
+      '<span class="record-side"><span class="record-amount ' + (incoming ? "credit" : "debit") + '">' + (incoming ? "+ " : "− ") + esc(money(Math.abs(r.amount))) + '</span>' + icon("chevron", "chev") + '</span></button>';
+  }
+  function renderReceiptResults() {
+    const filtered = state.receipts.filter(function (r) { return state.receiptFilter === "todos" || r.kind === state.receiptFilter; });
+    if (!filtered.length) return '<div class="empty-state">' + icon("search") + '<strong>Nenhuma movimentação encontrada</strong><p>Selecione outro filtro.</p></div>';
+    const groups = {};
+    filtered.forEach(function (r) { const k = monthKey(r.date); (groups[k] = groups[k] || []).push(r); });
+    let html = '';
+    Object.keys(groups).sort().reverse().forEach(function (k) {
+      const g = groups[k];
+      const inSum = g.filter(receiptIsIn).reduce(function (a, r) { return a + Number(r.amount); }, 0);
+      const outSum = g.filter(function (r) { return !receiptIsIn(r); }).reduce(function (a, r) { return a - Number(r.amount); }, 0);
+      const partsHead = [];
+      if (inSum > 0) partsHead.push('saques ' + money(inSum));
+      if (outSum > 0) partsHead.push('Pix ' + money(outSum));
+      html += '<section class="month-group"><div class="month-heading"><h3>' + esc(monthLong(k)) + '</h3><span>' + esc(partsHead.join(' • ')) + '</span></div>';
+      g.forEach(function (r) { html += receiptCard(r); });
+      html += '</section>';
+    });
+    return html;
+  }
+  function renderReceiptsPage(s) {
+    const filters = [["todos", "Todos", s.receiptCount], ["entrada", "Saques", s.receiptInCount], ["saida", "Pix enviados", s.receiptOutCount]];
+    return '<div class="view"><div class="page-head"><span class="page-eyebrow">EXTRATO 99PAY</span><h1>Recebimentos</h1><p>' + s.receiptInCount + ' saques creditados totalizam ' + esc(money(s.totalReceived)) + ' entre ' + esc(dateBR(s.receiptStart)) + ' e ' + esc(dateBR(s.receiptEnd)) + '.</p></div>' +
+      '<div class="summary-strip">' +
+        '<div class="summary-tile received"><span>Saques recebidos</span><strong>' + esc(money(s.totalReceived)) + '</strong><small>' + s.receiptInCount + ' créditos na 99Pay</small></div>' +
+        '<div class="summary-tile sent"><span>Pix enviados</span><strong>' + esc(money(s.totalSentPix)) + '</strong><small>' + s.receiptOutCount + ' débitos na 99Pay</small></div>' +
+        '<div class="summary-tile full neutral"><span>Entradas − Pix enviados no extrato</span><strong>' + esc(money(s.receiptResult)) + '</strong><small>Diferença das movimentações no período; não é lucro</small></div>' +
+      '</div>' +
+      '<div class="callout info" style="margin-top:12px">' + icon("info") + '<span><strong>O que o extrato mostra.</strong> Os saques aparecem como entradas e são somados em “Recebidos”. Os Pix enviados aparecem como saídas, mas o extrato não informa a finalidade — por isso não entram nos custos do carro. Nenhum dos dois é faturamento bruto das corridas; o app ainda não calcula lucro.</span></div>' +
+      '<div class="chips-row" role="group" aria-label="Filtrar movimentações da 99Pay">' + filters.map(function (f) {
+        return '<button type="button" class="filter-chip ' + (state.receiptFilter === f[0] ? "active" : "") + '" data-action="receipt-filter" data-filter="' + f[0] + '" aria-pressed="' + (state.receiptFilter === f[0]) + '">' + f[1] + '<span class="chip-count">' + f[2] + '</span></button>';
+      }).join("") + '</div>' +
+      '<div id="receipt-results">' + renderReceiptResults() + '</div>' +
+      '<p class="app-footer-note">Fonte: Extrato 99Pay de 19/09/2026 a 29/12/2026, importado em 30/12/2026.<br>Saques recebidos e Pix enviados são registros separados dos custos do veículo.</p></div>';
+  }
+  function openReceiptDetail(id) {
+    const r = state.receipts.find(function (x) { return x.id === id; });
+    if (!r) { showToast("Movimentação não encontrada."); return; }
+    const incoming = receiptIsIn(r);
+    let html = sheetHead(incoming ? "income" : "wallet", incoming ? "" : "amber", incoming ? "Saque recebido" : "Pix enviado", "Extrato 99Pay • " + dateBR(r.date) + " às " + r.time);
+    html += '<div class="badge-row"><span class="mini-tag ' + (incoming ? "ok" : "out") + '">' + (incoming ? "Entrada" : "Saída") + '</span><span class="mini-tag info">99Pay</span></div>';
+    html += '<div class="detail-grid">' +
+      '<div class="detail-item"><span>Descrição no extrato</span><strong>' + esc(r.description) + '</strong></div>' +
+      '<div class="detail-item"><span>Valor</span><strong class="' + (incoming ? "amount-credit" : "amount-debit") + '">' + (incoming ? "+ " : "− ") + esc(money(Math.abs(r.amount))) + '</strong></div>' +
+      '<div class="detail-item"><span>Data</span><strong>' + esc(dateBR(r.date)) + '</strong></div>' +
+      '<div class="detail-item"><span>Horário</span><strong>' + esc(r.time) + '</strong></div>' +
+    '</div>';
+    if (incoming) {
+      html += '<div class="callout info">' + icon("info") + '<span><strong>Registrado como recebido.</strong> O extrato classifica este lançamento como “Saque”. O valor entra na soma de recebimentos, mas o extrato não informa se veio de corridas, repasse ou outra origem. Não é faturamento bruto.</span></div>';
+    } else {
+      html += '<div class="callout warn">' + icon("info") + '<span><strong>Saída da conta 99Pay.</strong> O extrato classifica este lançamento como “Pagamento com Pix enviado”. A finalidade não é informada; por isso o valor aparece na lista de Pix enviados, mas não é somado aos custos do carro nem subtraído do total de saques recebidos.</span></div>';
+    }
+    html += '<div class="note-block"><strong>Fonte</strong>Extrato 99Pay importado em 30/12/2026. Lançamento interno ' + esc(r.id) + '.</div>';
+    openSheet(html);
   }
 
   // ---------------------------------------------------------------- Navegação e renderização
@@ -553,11 +643,11 @@ function startRota() {
       if (active) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     });
     const fab = document.getElementById("fab");
-    const hideFab = state.tab === "mais" || state.tab === "inicio";
+    const hideFab = state.tab === "mais" || state.tab === "inicio" || state.tab === "recebimentos";
     fab.classList.toggle("hidden", hideFab);
     fab.tabIndex = hideFab ? -1 : 0;
     fab.setAttribute("aria-hidden", hideFab ? "true" : "false");
-    const labels = { inicio: "Adicionar novo registro", abastecimentos: "Adicionar abastecimento", custos: "Adicionar outro custo", mais: "" };
+    const labels = { inicio: "Adicionar novo registro", recebimentos: "", abastecimentos: "Adicionar abastecimento", custos: "Adicionar outro custo", mais: "" };
     fab.setAttribute("aria-label", labels[state.tab] || "Adicionar");
   }
   function render() {
@@ -566,6 +656,7 @@ function startRota() {
     const view = document.getElementById("view");
     let html = "";
     if (state.tab === "inicio") html = renderHome(s);
+    else if (state.tab === "recebimentos") html = renderReceiptsPage(s);
     else if (state.tab === "abastecimentos") html = renderFuelPage(s);
     else if (state.tab === "custos") html = renderCostsPage(s);
     else html = renderMorePage(s);
@@ -684,11 +775,18 @@ function startRota() {
   }
 
   function openProfitInfo() {
-    openSheet(sheetHead("info", "amber", "Por que ainda não há lucro?", "Transparência sobre os dados recebidos") +
-      '<p class="sheet-intro">O que você enviou é um diário de combustível e gastos avulsos. Ele permite saber quanto você gastou, mas ainda não mostra quanto entrou.</p>' +
-      '<div class="callout info">' + icon("info") + '<span>O painel mostra <strong>custos registrados</strong>, não lucro. Para calcular lucro seria necessário confrontar receitas completas com todos os custos.</span></div>' +
-      '<div class="note-block"><strong>O que ainda falta</strong></div>' + missingList() +
-      '<div class="callout warn" style="margin-top:12px">' + icon("wallet") + '<span>Existem <strong>' + esc(money(BASE.reported.reduce(function (a, x) { return a + x.value; }, 0))) + '</strong> em valores adicionais anotados (prováveis ganhos). Eles são insuficientes para formar uma receita e não foram usados nos indicadores.</span></div>');
+    const s = computeSummary();
+    openSheet(sheetHead("info", "amber", "Recebimentos e custos: leia com cuidado", "O que o extrato 99Pay permite afirmar — e o que ainda falta") +
+      '<p class="sheet-intro">Agora o app reúne os custos anotados e as movimentações do extrato 99Pay. Isso permite acompanhar o que você recebeu, mas ainda não apura lucro.</p>' +
+      '<div class="detail-grid">' +
+        '<div class="detail-item"><span>Saques recebidos (99Pay)</span><strong>' + esc(money(s.totalReceived)) + '</strong></div>' +
+        '<div class="detail-item"><span>Pix enviados (99Pay)</span><strong>' + esc(money(s.totalSentPix)) + '</strong></div>' +
+        '<div class="detail-item"><span>Custos registrados</span><strong>' + esc(money(s.total)) + '</strong></div>' +
+        '<div class="detail-item"><span>Saques recebidos − custos registrados</span><strong>' + esc(money(s.receivedMinusRecorded)) + '</strong></div>' +
+      '</div>' +
+      '<div class="callout warn" style="margin-top:12px">' + icon("alert") + '<span><strong>Essa diferença não é lucro.</strong> O extrato 99Pay não mostra o faturamento bruto das corridas, as comissões, as gorjetas ou os incentivos. Os Pix enviados têm sinal negativo e ficam separados: o extrato não informa a finalidade, então não foram tratados como custos do carro. Os custos anotados também não incluem todos os custos fixos nem a depreciação.</span></div>' +
+      '<div class="note-block"><strong>Como o app leu o extrato</strong>Os lançamentos “Saque” com valor positivo foram registrados como recebidos. Os “Pagamentos com Pix enviado” com valor negativo foram registrados como saídas da conta 99Pay. O extrato não identifica a origem dos saques nem a finalidade dos Pix.</div>' +
+      '<div class="note-block"><strong>O que ainda falta para calcular lucro</strong></div>' + missingList());
   }
 
   // ---------------------------------------------------------------- Formulários de inclusão
@@ -813,11 +911,13 @@ function startRota() {
     if (!el) return;
     const action = el.dataset.action;
     if (action === "open-profit-info") { openProfitInfo(); return; }
+    if (action === "open-receipt") { openReceiptDetail(el.dataset.id); return; }
     if (action === "open-month") { openMonthDetail(el.dataset.month); return; }
     if (action === "open-fuel") { openFuelDetail(el.dataset.id); return; }
     if (action === "open-cost") { openCostDetail(el.dataset.id); return; }
     if (action === "set-metric") { if (state.metric !== el.dataset.metric) { state.metric = el.dataset.metric; const y = window.scrollY; render(); window.scrollTo(0, y); } return; }
     if (action === "fuel-filter") { state.fuelFilter = el.dataset.filter; render(); return; }
+    if (action === "receipt-filter") { state.receiptFilter = el.dataset.filter; render(); return; }
     if (action === "cost-filter") { state.costFilter = el.dataset.category; render(); return; }
     if (action === "go-tab") { closeSheet(); navigate(el.dataset.tab); return; }
     if (action === "view-month-fills") { closeSheet(); state.fuelFilter = "todos"; state.search = ""; state.tab = "abastecimentos"; if (location.hash !== "#abastecimentos") location.hash = "abastecimentos"; else render(); return; }
