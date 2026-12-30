@@ -1,7 +1,7 @@
 {
-  "name": "Rota em Conta — Gastos do Motorista",
+  "name": "Rota em Conta — Custos e Recebimentos",
   "short_name": "Rota em Conta",
-  "description": "Controle claro e offline dos gastos do motorista de aplicativo: combustível, lavagem, manutenção e pneus.",
+  "description": "Controle offline dos custos do motorista de aplicativo e acompanhamento dos recebimentos da 99Pay: combustível, manutenção, saques e Pix enviados.",
   "id": "rota-em-conta",
   "start_url": "./",
   "scope": "./",
@@ -20,6 +20,7 @@
   ],
   "shortcuts": [
     { "name": "Início", "short_name": "Início", "url": "./#inicio", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Recebimentos 99Pay", "short_name": "Recebidos", "url": "./#recebimentos", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Abastecimentos", "short_name": "Abastecer", "url": "./#abastecimentos", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Outros custos", "short_name": "Custos", "url": "./#custos", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
   ]
