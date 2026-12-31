@@ -324,6 +324,16 @@ main { padding: 4px 16px 132px; outline: none; }
 .privacy-note .icon { width: 18px; height: 18px; color: #0c7bb3; margin-top: 1px; }
 .btn-ghost-danger { width: 100%; border: 1px solid #f1c6c6; background: #fff8f8; color: var(--red); border-radius: 13px; padding: 10px 12px; font-size: 12.2px; font-weight: 800; margin-top: 10px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
 .btn-ghost-danger .icon { width: 17px; height: 17px; }
+.backup-panel { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.backup-panel > strong { display: block; color: var(--navy); font-size: 13px; font-weight: 800; line-height: 1.3; }
+.backup-panel > p { margin: 5px 0 0; color: var(--muted); font-size: 11.3px; line-height: 1.5; }
+.backup-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.btn-backup { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 8px; border: 1px solid var(--line); border-radius: 13px; background: #fff; color: var(--navy); font-size: 11.4px; font-weight: 800; line-height: 1.25; text-align: center; }
+.btn-backup .icon { width: 17px; height: 17px; flex-shrink: 0; }
+.btn-backup.primary { border-color: transparent; color: #fff; background: linear-gradient(135deg, #0f8d81, #0f766e); box-shadow: 0 5px 12px rgba(15,118,110,.18); }
+.btn-backup.secondary { color: var(--navy); background: #fff; border-color: #cfdce6; }
+.btn-backup:disabled { opacity: .48; box-shadow: none; }
+.backup-panel > .backup-warning { margin-top: 9px; padding: 8px 9px; border-radius: 12px; background: #fff8e8; border: 1px solid #f4d7a1; color: #7b5521; font-size: 10.8px; line-height: 1.45; }
 .app-footer-note { text-align: center; color: var(--muted); font-size: 10.7px; line-height: 1.55; padding: 12px 20px 0; }
 
 /* Navegação inferior e botão flutuante */
