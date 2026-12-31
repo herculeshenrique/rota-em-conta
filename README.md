@@ -2,6 +2,10 @@
 
 Aplicativo web progressivo (PWA) para acompanhar os custos e os recebimentos de quem dirige por aplicativo.
 
+## Versão 1.1.1 — Backup dos lançamentos adicionados
+
+Em **Mais → Privacidade e seus registros**, o usuário pode exportar um arquivo JSON com os abastecimentos e custos que adicionou no aparelho e restaurá-lo depois. O backup contém apenas os lançamentos locais; a base original continua embutida no app. O arquivo **não é criptografado** e deve ser guardado em local seguro.
+
 ## Novidade da versão 1.1.0 — Recebimentos 99Pay
 
 O extrato 99Pay de 19/09/2026 a 29/12/2026 foi importado com **128 movimentações**:
