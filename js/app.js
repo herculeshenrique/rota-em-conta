@@ -1,4 +1,4 @@
-/* Rota em Conta — inicializador seguro (AES-256-GCM / WebCrypto) • versão 1.1.0.
+/* Rota em Conta — inicializador seguro (AES-256-GCM / WebCrypto) • versão 1.1.1.
    Desbloqueia pelo fragmento do link pessoal ou por colagem do link/código na tela protegida.
    O resultado é lembrado apenas no armazenamento local do aparelho onde foi desbloqueado. */
 (async function () {
@@ -100,6 +100,9 @@ function startRota() {
 
   const BASE = window.ROTA_DATA;
   const MOV99 = Array.isArray(BASE.movimentacoes99) ? BASE.movimentacoes99 : [];
+  const APP_VERSION = "1.1.1";
+  const BACKUP_FORMAT = "rota-em-conta-backup-local";
+  const BACKUP_SCHEMA = 1;
   const STORAGE_KEY = "rota-em-conta:user-data:v1";
   const TABS = ["inicio", "recebimentos", "abastecimentos", "custos", "mais"];
   const MONTHS_SHORT = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -536,7 +539,12 @@ function startRota() {
     const flaggedChips = s.flagged.map(function (r) { return '<button type="button" class="id-chip ' + ((r.status !== "Informado") ? "warn" : "") + '" data-action="open-fuel" data-id="' + esc(r.id) + '">' + esc(r.id) + '</button>'; }).join("");
     const divChips = s.divergent.map(function (r) { return '<button type="button" class="id-chip warn" data-action="open-fuel" data-id="' + esc(r.id) + '">' + esc(r.id) + '</button>'; }).join("");
     const pendingCost = state.costs.filter(function (r) { return r.status === "Valor não informado"; });
-    const localCount = state.local.fuel.length + state.local.costs.length;
+    const localFuelCount = state.local.fuel.length;
+    const localCostCount = state.local.costs.length;
+    const localCount = localFuelCount + localCostCount;
+    const backupSummary = localCount === 0
+      ? "Você ainda não tem lançamentos adicionados neste aparelho. Quando adicionar, poderá exportá-los aqui."
+      : "Inclui apenas os " + localCount + " lançamentos adicionados neste aparelho (" + localFuelCount + " abastecimentos e " + localCostCount + " custos). A base original e as movimentações da 99Pay já estão no app e não entram no arquivo.";
     const dateConfirm = state.fuel.filter(function (r) { return r.originalDate && r.originalDate !== dateBR(r.date); });
     const dateChips = dateConfirm.map(function (r) { return '<button type="button" class="id-chip warn" data-action="open-fuel" data-id="' + esc(r.id) + '">' + esc(r.id) + ' • ' + esc(dateBR(r.date)) + '</button>'; }).join("");
     return '<div class="view"><div class="page-head"><span class="page-eyebrow">TRANSPARÊNCIA E QUALIDADE</span><h1>Mais informações</h1><p>Entenda a origem dos números, o que está pendente e o que falta para calcular o lucro.</p></div>' +
@@ -558,9 +566,17 @@ function startRota() {
       '<div class="info-card install-card"><h3>' + icon("phone") + 'Leve o app na tela inicial</h3><p>O Rota em Conta funciona offline depois de aberto. Adicione como aplicativo para acessar com um toque, sem precisar digitar o endereço novamente.</p><button type="button" class="btn-install" data-action="install-app">' + icon("download") + 'Como instalar no celular</button><div class="install-help">Android: menu do Chrome ⋮ → “Instalar aplicativo” ou “Adicionar à tela inicial”.<br>iPhone: Compartilhar → “Adicionar à Tela de Início”.</div></div>' +
       '<div class="info-card"><h3>' + icon("shieldcheck") + 'Privacidade e seus registros</h3><p>Os 86 abastecimentos, os demais custos e as ' + s.receiptCount + ' movimentações da 99Pay ficaram embutidos no aplicativo. Novos registros são salvos apenas no armazenamento deste aparelho e não são enviados para servidores.</p>' +
         '<div class="privacy-note">' + icon("info") + '<span>Os dados originais não podem ser apagados pelo app. Você pode excluir somente os registros que adicionou.</span></div>' +
+        '<div class="backup-panel"><strong>Backup dos lançamentos adicionados</strong><p>' + esc(backupSummary) + '</p>' +
+          '<div class="backup-actions">' +
+            '<button type="button" class="btn-backup primary" data-action="export-local"' + (localCount === 0 ? ' disabled' : '') + '>' + icon("download") + 'Exportar backup</button>' +
+            '<button type="button" class="btn-backup secondary" data-action="import-local">' + icon("upload") + 'Restaurar backup</button>' +
+          '</div>' +
+          '<p class="backup-warning">O arquivo JSON não é criptografado. Guarde-o em local seguro e não compartilhe.</p>' +
+          '<input id="backup-import-input" type="file" accept=".json,application/json" hidden>' +
+        '</div>' +
         (localCount > 0 ? '<button type="button" class="btn-ghost-danger" data-action="reset-local">' + icon("trash") + 'Apagar meus ' + localCount + ' registros adicionados</button>' : '') +
       '</div>' +
-      '<p class="app-footer-note">Rota em Conta • versão 1.1 • base atualizada em 30/12/2026<br>Custos anotados de 17/09 a 23/12/2026 • extrato 99Pay de 19/09 a 29/12/2026.</p></div>';
+      '<p class="app-footer-note">Rota em Conta • versão ' + APP_VERSION + ' • base atualizada em 30/12/2026<br>Custos anotados de 17/09 a 23/12/2026 • extrato 99Pay de 19/09 a 29/12/2026.</p></div>';
   }
   function missingList() {
     return '<ul class="missing-list">' +
@@ -633,6 +649,91 @@ function startRota() {
     }
     html += '<div class="note-block"><strong>Fonte</strong>Extrato 99Pay importado em 30/12/2026. Lançamento interno ' + esc(r.id) + '.</div>';
     openSheet(html);
+  }
+
+  // ---------------------------------------------------------------- Backup local
+  function localBackupTimestamp() {
+    const d = new Date(), p = function (n) { return String(n).padStart(2, "0"); };
+    return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+  }
+  function validateLocalBackup(backup) {
+    if (!backup || backup.format !== BACKUP_FORMAT || backup.schemaVersion !== BACKUP_SCHEMA || !backup.local ||
+        !Array.isArray(backup.local.fuel) || !Array.isArray(backup.local.costs)) return false;
+    const fuelOk = backup.local.fuel.every(function (r) {
+      return r && typeof r.id === "string" && /^\d{4}-\d{2}-\d{2}$/.test(String(r.date || "")) &&
+        Number.isFinite(Number(r.total)) && Number.isFinite(Number(r.liters));
+    });
+    const costOk = backup.local.costs.every(function (r) {
+      return r && typeof r.id === "string" && /^\d{4}-\d{2}-\d{2}$/.test(String(r.date || "")) &&
+        typeof r.description === "string" && (r.value === null || r.value === undefined || Number.isFinite(Number(r.value)));
+    });
+    return fuelOk && costOk;
+  }
+  function maxLocalSequence(items, prefix) {
+    const pattern = new RegExp("^" + prefix + "(\\d+)$");
+    return items.reduce(function (max, r) {
+      const found = pattern.exec(String(r.id || ""));
+      return found ? Math.max(max, Number(found[1])) : max;
+    }, 0);
+  }
+  function normalizeLocalBackup(backup) {
+    const fuel = JSON.parse(JSON.stringify(backup.local.fuel));
+    const costs = JSON.parse(JSON.stringify(backup.local.costs));
+    fuel.forEach(function (r) { r.local = true; if (!Array.isArray(r.flags)) r.flags = []; });
+    costs.forEach(function (r) { r.local = true; });
+    return {
+      fuel: fuel, costs: costs,
+      seqFuel: Math.max(Number(backup.local.seqFuel) || 0, maxLocalSequence(fuel, "LA")),
+      seqCost: Math.max(Number(backup.local.seqCost) || 0, maxLocalSequence(costs, "LC"))
+    };
+  }
+  function exportLocalBackup() {
+    const fuelCount = state.local.fuel.length, costCount = state.local.costs.length;
+    if (fuelCount + costCount === 0) { showToast("Você ainda não tem lançamentos adicionados para exportar."); return; }
+    let url = "";
+    try {
+      const payload = {
+        app: "Rota em Conta", format: BACKUP_FORMAT, schemaVersion: BACKUP_SCHEMA, appVersion: APP_VERSION,
+        exportedAt: new Date().toISOString(), counts: { fuel: fuelCount, costs: costCount },
+        local: JSON.parse(JSON.stringify(state.local))
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+      url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = "rota-em-conta-backup-local-" + localBackupTimestamp() + ".json";
+      a.rel = "noopener"; a.style.display = "none";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+      showToast("Backup exportado. Guarde o arquivo em local seguro.");
+    } catch (err) {
+      if (url) URL.revokeObjectURL(url);
+      showToast("Não foi possível gerar o arquivo de backup.");
+    }
+  }
+  function restoreLocalBackup(backup) {
+    const restored = normalizeLocalBackup(backup);
+    const restoredCount = restored.fuel.length + restored.costs.length;
+    if (restoredCount === 0) { showToast("O backup não contém lançamentos adicionados."); return; }
+    const currentCount = state.local.fuel.length + state.local.costs.length;
+    if (currentCount > 0 && !window.confirm("Restaurar o backup? Os " + currentCount + " lançamentos adicionados neste aparelho serão substituídos pelos " + restoredCount + " do arquivo. Os dados originais do app não mudam.")) return;
+    state.local = restored;
+    saveLocal(); rebuild(); render();
+    showToast("Backup restaurado: " + restored.fuel.length + " abastecimentos e " + restored.costs.length + " custos adicionados.");
+  }
+  function handleBackupFile(file) {
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) { showToast("Arquivo de backup muito grande."); return; }
+    const reader = new FileReader();
+    reader.onload = function () {
+      let backup;
+      try { backup = JSON.parse(String(reader.result)); }
+      catch (err) { showToast("Arquivo de backup inválido ou corrompido."); return; }
+      if (!validateLocalBackup(backup)) { showToast("Este arquivo não é um backup válido do Rota em Conta."); return; }
+      try { restoreLocalBackup(backup); }
+      catch (err) { showToast("Não foi possível restaurar este backup."); }
+    };
+    reader.onerror = function () { showToast("Não foi possível ler o arquivo de backup."); };
+    reader.readAsText(file);
   }
 
   // ---------------------------------------------------------------- Navegação e renderização
@@ -923,6 +1024,12 @@ function startRota() {
     if (action === "view-month-fills") { closeSheet(); state.fuelFilter = "todos"; state.search = ""; state.tab = "abastecimentos"; if (location.hash !== "#abastecimentos") location.hash = "abastecimentos"; else render(); return; }
     if (action === "add-fuel") { openFuelForm(); return; }
     if (action === "add-cost") { openCostForm(); return; }
+    if (action === "export-local") { exportLocalBackup(); return; }
+    if (action === "import-local") {
+      const input = document.getElementById("backup-import-input");
+      if (input) input.click();
+      return;
+    }
     if (action === "delete-fuel") {
       const id = el.dataset.id;
       if (!window.confirm("Excluir o abastecimento " + id + "? Esta ação não pode ser desfeita.")) return;
@@ -953,6 +1060,12 @@ function startRota() {
 
   document.getElementById("view").addEventListener("input", function (ev) {
     if (ev.target && ev.target.id === "fuel-search") { state.search = ev.target.value; renderFuelListOnly(); }
+  });
+  document.getElementById("view").addEventListener("change", function (ev) {
+    if (!ev.target || ev.target.id !== "backup-import-input") return;
+    const file = ev.target.files && ev.target.files[0];
+    ev.target.value = "";
+    handleBackupFile(file);
   });
   document.getElementById("view").addEventListener("keydown", function (ev) {
     if ((ev.key === "Enter" || ev.key === " ") && ev.target && ev.target.getAttribute && ev.target.getAttribute("role") === "button" && ev.target.dataset.action) {
